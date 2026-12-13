@@ -1,0 +1,34 @@
+# Sistema Operacional
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# Editores e IDEs
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# Dependências e Servidores Locais (caso o usuário use ferramentas extras)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Temporários, Logs e Ambiente
+*.log
+*.tmp
+*.temp
+tmp/
+temp/
+.cache/
+.env
+.env.local

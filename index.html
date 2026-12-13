@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doce Turno — Gestão de Confeitaria Artesanal</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- TOP HUD -->
+    <header id="top-hud" class="hud-top">
+      <div class="hud-group hud-brand">
+        <span class="brand-icon" aria-hidden="true">🧁</span>
+        <div class="brand-text">
+          <strong>Doce Turno</strong>
+          <small id="hud-phase-label">Pré-Expediente</small>
+        </div>
+      </div>
+
+      <div class="hud-group hud-calendar">
+        <div class="hud-pill">
+          <span class="pill-label">Data</span>
+          <span id="hud-date" class="pill-value">Dia 1 • 1 Jan</span>
+        </div>
+        <div class="hud-pill">
+          <span class="pill-label">Dia</span>
+          <span id="hud-weekday" class="pill-value">Seg</span>
+        </div>
+        <div class="hud-pill">
+          <span class="pill-label">Clima</span>
+          <span id="hud-weather" class="pill-value">☀️ Ensolarado</span>
+        </div>
+        <div class="hud-pill hud-clock">
+          <span class="pill-label">Expediente</span>
+          <span id="hud-clock" class="pill-value">07:00</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-metrics">
+        <div class="hud-pill hud-money">
+          <span class="pill-label">Caixa</span>
+          <span id="hud-money" class="pill-value">R$ 600,00</span>
+        </div>
+        <div class="hud-pill hud-reputation">
+          <span class="pill-label">Reputação</span>
+          <div class="rep-bar-wrap">
+            <div id="hud-rep-bar" class="rep-bar-fill" style="width: 55%"></div>
+          </div>
+          <span id="hud-rep-val" class="pill-value">55 ★</span>
+        </div>
+        <div id="hud-event-badge" class="event-badge normal">Dia Comum</div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <div id="hud-tables-ctrl" class="tables-ctrl" title="Ajustar número de mesas ativas no salão (1 a 6)">
+          <button id="btn-tables-dec" class="mini-step-btn" aria-label="Reduzir mesas">−</button>
+          <span id="hud-tables-val" class="tables-val">🪑 4/6</span>
+          <button id="btn-tables-inc" class="mini-step-btn" aria-label="Aumentar mesas">+</button>
+        </div>
+        <button id="btn-market" class="icon-btn hidden" title="Enviar funcionário ao Mercado">🛒 Mercado</button>
+        <button id="btn-camera" class="icon-btn" title="Alternar Câmera (C): Auto / Aproximada / Panorâmica">🎥 Auto</button>
+        <button id="btn-speed" class="icon-btn" title="Alternar velocidade (1x / 1.5x / 2x)">1x</button>
+        <button id="btn-pause" class="icon-btn" title="Pausar (P)">⏸</button>
+        <button id="btn-sound" class="icon-btn" title="Alternar som">🔊</button>
+        <button id="btn-menu" class="icon-btn" title="Menu Principal">☰</button>
+      </div>
+    </header>
+
+    <!-- MAIN CANVAS STAGE -->
+    <main id="stage-wrap">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- Floating Control Hint Overlay -->
+      <div id="control-hint" class="control-hint hidden">
+        <span id="control-hint-text">Controlando: <strong>Clara</strong> • WASD/Setas mover • Espaço/E interagir • ESC soltar</span>
+      </div>
+
+      <!-- Missing Ingredients Emergency Alert -->
+      <button id="market-alert-btn" class="market-alert-btn hidden">
+        ⚠️ Falta ingrediente! Enviar funcionário ao Mercado 🛒
+      </button>
+
+      <!-- Toast Notifications -->
+      <div id="toast-container" class="toast-container"></div>
+
+      <!-- Title / Start Overlay -->
+      <div id="screen-title" class="overlay-screen">
+        <div class="title-card">
+          <div class="title-logo">🍰</div>
+          <h1>Doce Turno</h1>
+          <p class="title-sub">Simulador 2D de Gestão de Confeitaria Artesanal</p>
+          <p class="title-desc">
+            Gerencie estoque, equipe e atendimento em tempo real. Deixe sua IA trabalhar ou assuma o controle direto (<code>1–4</code>, <code>WASD</code>, <code>Espaço/E</code>) para resolver gargalos e acelerar receitas no tempo certo!
+          </p>
+          <div class="title-buttons">
+            <button id="btn-resume" class="btn btn-primary btn-lg hidden">▶ Voltar ao Jogo</button>
+            <button id="btn-continue" class="btn btn-secondary btn-lg hidden">Continuar Jogo Salvo</button>
+            <button id="btn-new-game" class="btn btn-accent btn-lg">Novo Jogo</button>
+          </div>
+          <div id="save-preview" class="save-preview hidden"></div>
+          <div class="title-tips">
+            <span><strong>1–4</strong> Assumir controle</span>
+            <span><strong>WASD / Setas</strong> Mover</span>
+            <span><strong>Espaço / E</strong> Interagir / Turbo QTE</span>
+            <span><strong>ESC</strong> Devolver à IA</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pre-Shift (Morning) Modal -->
+      <div id="modal-preshift" class="modal-backdrop hidden">
+        <div class="modal-panel modal-lg">
+          <div class="modal-header">
+            <div>
+              <h2 id="preshift-title">🌅 Preparação da Manhã — Dia 1</h2>
+              <p id="preshift-subtitle" class="muted">Verifique a previsão do dia, reabasteça ingredientes e organize sua equipe.</p>
+            </div>
+            <button id="btn-open-shop" class="btn btn-primary btn-lg">🔔 Abrir Confeitaria (07:00–20:00)</button>
+          </div>
+
+          <div class="modal-tabs" role="tablist">
+            <button class="tab-btn active" data-tab="tab-overview">📅 Resumo &amp; Calendário</button>
+            <button class="tab-btn" data-tab="tab-stock">📦 Estoque &amp; Insumos</button>
+            <button class="tab-btn" data-tab="tab-hr">👥 Equipe &amp; RH</button>
+            <button class="tab-btn" data-tab="tab-schedule">🕒 Escala, Folgas &amp; Férias</button>
+            <button class="tab-btn" data-tab="tab-recipes">📖 Cardápio &amp; Preços</button>
+          </div>
+
+          <div class="modal-body">
+            <!-- TAB 1: Overview & Calendar -->
+            <section id="tab-overview" class="tab-panel active">
+              <div class="overview-grid">
+                <div class="info-card">
+                  <h3>Previsão de Hoje</h3>
+                  <div id="overview-today" class="overview-today"></div>
+                </div>
+                <div class="info-card">
+                  <h3>Próximos 7 Dias</h3>
+                  <div id="overview-week" class="week-strip"></div>
+                </div>
+                <div class="info-card">
+                  <h3>Status da Confeitaria</h3>
+                  <div id="overview-status" class="status-list"></div>
+                </div>
+                <div class="info-card">
+                  <h3>Próximas Datas Festivas</h3>
+                  <div id="overview-holidays" class="holiday-list"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- TAB 2: Stock & Ingredients -->
+            <section id="tab-stock" class="tab-panel hidden">
+              <div class="section-bar">
+                <p class="muted">Os ingredientes comprados vão para o <strong>Depósito</strong>. Durante o expediente, o Estoquista (ou você) reabastece as bancadas da cozinha.</p>
+                <button id="btn-buy-recommended" class="btn btn-secondary">⚡ Comprar Pacote Recomendado</button>
+              </div>
+              <div id="stock-grid" class="stock-grid"></div>
+            </section>
+
+            <!-- TAB 3: HR & Team -->
+            <section id="tab-hr" class="tab-panel hidden">
+              <div class="hr-split">
+                <div>
+                  <h3>Sua Equipe Atual (<span id="hr-team-count">0</span>/6)</h3>
+                  <p class="muted small">Atribua o setor principal de cada funcionário. Salários são pagos no fechamento.</p>
+                  <div id="hr-current-team" class="hr-list"></div>
+                </div>
+                <div>
+                  <h3>Candidatos Disponíveis Hoje</h3>
+                  <p class="muted small">Novos candidatos aparecem a cada dia com atributos variados.</p>
+                  <div id="hr-candidates" class="hr-list"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- TAB 4: Schedule, Lunch, Day-Off & Vacations -->
+            <section id="tab-schedule" class="tab-panel hidden">
+              <div class="info-card" style="margin-bottom:14px;">
+                <h3>📊 Cobertura Hora a Hora de Hoje (07:00 às 20:00)</h3>
+                <p class="muted small" style="margin-bottom:8px;">
+                  Cada funcionário trabalha no máximo <strong>8h/dia + 1h de almoço</strong>, tem <strong>1 folga semanal</strong> e direito a <strong>3 dias de férias</strong> a cada 30 dias trabalhados.
+                </p>
+                <div id="schedule-coverage-bar" class="coverage-strip"></div>
+                <div id="schedule-warning" class="schedule-warning hidden"></div>
+              </div>
+              <div id="schedule-staff-list" class="schedule-grid"></div>
+            </section>
+
+            <!-- TAB 5: Recipes & Prices -->
+            <section id="tab-recipes" class="tab-panel hidden">
+              <p class="muted">Reputação alta aumenta automaticamente o preço médio e as gorjetas dos clientes!</p>
+              <div id="recipes-grid" class="recipes-grid"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Post-Shift (Closing) Modal -->
+      <div id="modal-postshift" class="modal-backdrop hidden">
+        <div class="modal-panel modal-md">
+          <div class="modal-header">
+            <div>
+              <h2 id="postshift-title">🌙 Fechamento do Expediente</h2>
+              <p id="postshift-subtitle" class="muted">Balanço financeiro, reputação e evolução da equipe.</p>
+            </div>
+          </div>
+          <div class="modal-body" id="postshift-body"></div>
+          <div class="modal-footer">
+            <span class="save-badge">💾 Progresso salvo automaticamente</span>
+            <button id="btn-next-day" class="btn btn-primary btn-lg">Avançar para o Próximo Dia ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skill Tree Modal -->
+      <div id="modal-skills" class="modal-backdrop hidden">
+        <div class="modal-panel modal-lg">
+          <div class="modal-header">
+            <div>
+              <h2 id="skills-title">🌳 Árvore de Habilidades</h2>
+              <p id="skills-subtitle" class="muted">Distribua pontos de habilidade ganhos ao subir de nível.</p>
+            </div>
+            <button id="btn-close-skills" class="btn btn-secondary">Fechar</button>
+          </div>
+          <div class="modal-body">
+            <div id="skills-staff-header" class="skills-staff-header"></div>
+            <div id="skills-branches" class="skills-branches"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Market Errand Modal (During Shift) -->
+      <div id="modal-market" class="modal-backdrop hidden">
+        <div class="modal-panel modal-md">
+          <div class="modal-header">
+            <div>
+              <h2>🛒 Compras de Emergência no Mercado</h2>
+              <p class="muted">Envie um funcionário para comprar insumos faltantes (+15% taxa emergencial). Estoquistas vão 40% mais rápido!</p>
+            </div>
+            <button id="btn-close-market" class="btn btn-secondary">Fechar</button>
+          </div>
+          <div class="modal-body">
+            <div class="market-staff-row">
+              <label for="market-staff-select"><strong>Funcionário que vai ao mercado:</strong></label>
+              <select id="market-staff-select" class="hr-select"></select>
+              <button id="btn-market-buy-missing" class="btn btn-accent btn-sm">⚡ Comprar Faltantes</button>
+            </div>
+            <div id="market-grid" class="stock-grid" style="margin-top:12px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over / Bankruptcy Modal -->
+      <div id="modal-gameover" class="modal-backdrop hidden">
+        <div class="modal-panel modal-sm">
+          <div class="modal-header">
+            <h2>💔 Confeitaria Fechada</h2>
+          </div>
+          <div class="modal-body" id="gameover-body"></div>
+          <div class="modal-footer">
+            <button id="btn-restart-gameover" class="btn btn-accent btn-lg">Recomeçar Nova Confeitaria</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM STAFF BAR -->
+    <footer id="bottom-bar" class="hud-bottom">
+      <div id="staff-cards" class="staff-cards"></div>
+      <div class="quick-legend">
+        <div class="legend-item"><span class="dot dot-hall"></span>Salão</div>
+        <div class="legend-item"><span class="dot dot-kitchen"></span>Cozinha</div>
+        <div class="legend-item"><span class="dot dot-cashier"></span>Caixa</div>
+        <div class="legend-item"><span class="dot dot-stock"></span>Estoque</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modular Game Scripts (ordered for zero-build file:// & http:// compatibility) -->
+  <script src="js/constants.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/calendarSystem.js"></script>
+  <script src="js/skillTreeSystem.js"></script>
+  <script src="js/mapStations.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/uiManager.js"></script>
+  <script src="js/gameLoop.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
